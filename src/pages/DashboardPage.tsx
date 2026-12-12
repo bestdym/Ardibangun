@@ -1,0 +1,160 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Calendar, MessageSquare, Newspaper, Users, Wallet } from 'lucide-react';
+import { ActivitiesTab } from '@/components/dashboard/ActivitiesTab';
+import { AspirationsTab } from '@/components/dashboard/AspirationsTab';
+import { FinancesTab } from '@/components/dashboard/FinancesTab';
+import { MembersTab } from '@/components/dashboard/MembersTab';
+import { PostsTab } from '@/components/dashboard/PostsTab';
+import { useAuth } from '@/contexts/AuthContext';
+import { formatRupiah } from '@/lib/format';
+import {
+  fetchActivities,
+  fetchAspirations,
+  fetchFinances,
+  fetchPosts,
+  fetchProfiles,
+} from '@/services/dataService';
+import type { Activity, Aspiration, Finance, Post, Profile } from '@/types/database';
+
+type TabKey = 'activities' | 'finances' | 'posts' | 'members' | 'aspirations';
+
+export function DashboardPage() {
+  const { user, profile, isStaff, isAdmin } = useAuth();
+  const [activeTab, setActiveTab] = useState<TabKey>('activities');
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [finances, setFinances] = useState<Finance[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [aspirations, setAspirations] = useState<Aspiration[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [actData, finData, postData, profData] = await Promise.all([
+        fetchActivities(),
+        fetchFinances(),
+        fetchPosts(isStaff),
+        fetchProfiles(),
+      ]);
+      setActivities(actData);
+      setFinances(finData);
+      setPosts(postData);
+      setProfiles(profData);
+
+      if (isStaff) {
+        const aspData = await fetchAspirations();
+        setAspirations(aspData);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [isStaff]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const balance = useMemo(() => {
+    return finances.reduce(
+      (sum, item) => (item.type === 'pemasukan' ? sum + item.amount : sum - item.amount),
+      0,
+    );
+  }, [finances]);
+
+  const tabs: { key: TabKey; label: string; icon: typeof Calendar; staffOnly?: boolean }[] = [
+    { key: 'activities', label: 'Kegiatan', icon: Calendar },
+    { key: 'finances', label: 'Kas & Keuangan', icon: Wallet },
+    { key: 'posts', label: 'Berita & Pengumuman', icon: Newspaper },
+    { key: 'members', label: 'Anggota & Profil', icon: Users },
+    { key: 'aspirations', label: 'Aspirasi Warga', icon: MessageSquare, staffOnly: true },
+  ];
+
+  const visibleTabs = tabs.filter((t) => !t.staffOnly || isStaff);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+            Dashboard {isStaff ? 'Pengurus' : 'Anggota'}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Selamat datang, <span className="font-semibold">{profile?.full_name ?? user?.email}</span>{' '}
+            • {profile?.position ?? 'Anggota'} ({profile?.role ?? 'anggota'})
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-right">
+          <span className="block text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+            Saldo Kas Saat Ini
+          </span>
+          <span className="text-lg font-bold text-emerald-900">{formatRupiah(balance)}</span>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="mt-8 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {visibleTabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition ${
+                active
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Content */}
+      <div className="mt-6">
+        {loading ? (
+          <div className="py-12 text-center text-sm text-slate-500">Memuat data dashboard...</div>
+        ) : (
+          <>
+            {activeTab === 'activities' && (
+              <ActivitiesTab
+                activities={activities}
+                isStaff={isStaff}
+                userId={user?.id ?? ''}
+                onRefresh={loadAll}
+              />
+            )}
+            {activeTab === 'finances' && (
+              <FinancesTab
+                finances={finances}
+                isStaff={isStaff}
+                userId={user?.id ?? ''}
+                onRefresh={loadAll}
+              />
+            )}
+            {activeTab === 'posts' && (
+              <PostsTab
+                posts={posts}
+                isStaff={isStaff}
+                userId={user?.id ?? ''}
+                onRefresh={loadAll}
+              />
+            )}
+            {activeTab === 'members' && (
+              <MembersTab profiles={profiles} isAdmin={isAdmin} onRefresh={loadAll} />
+            )}
+            {activeTab === 'aspirations' && isStaff && (
+              <AspirationsTab aspirations={aspirations} onRefresh={loadAll} />
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
