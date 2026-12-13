@@ -47,10 +47,6 @@ export function HomePage() {
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [arisanModalOpen, setArisanModalOpen] = useState(false);
 
-  useEffect(() => {
-    setArisanModalOpen(showArisanSpinner);
-  }, [showArisanSpinner]);
-
   // Aspiration form state
   const [senderName, setSenderName] = useState('');
   const [senderContact, setSenderContact] = useState('');
@@ -575,7 +571,17 @@ export function HomePage() {
           </div>
         </div>
       )}
-      {/* Arisan Spinner Popup (tampil saat ON di Dashboard Pengurus) */}
+      {/* Tombol mengambang & Popup Arisan Spinner (tampil saat ON, dibuka saat diklik) */}
+      {showArisanSpinner && !arisanModalOpen && (
+        <button
+          type="button"
+          onClick={() => setArisanModalOpen(true)}
+          className="fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-3 text-sm font-bold text-slate-900 shadow-lg ring-1 ring-amber-500/40 transition hover:bg-amber-300"
+        >
+          <Dices className="h-4 w-4" />
+          Spinner Arisan
+        </button>
+      )}
       {showArisanSpinner && (
         <ArisanSpinnerModal
           open={arisanModalOpen}

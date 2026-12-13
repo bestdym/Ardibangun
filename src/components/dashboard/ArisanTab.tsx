@@ -236,8 +236,8 @@ export function ArisanTab({
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Saat ON, pengunjung halaman depan otomatis melihat popup Spinner Arisan. Hanya
-              pengurus yang login yang bisa memutar spinner.
+              Saat ON, tombol Spinner Arisan tampil di halaman utama agar bisa dibuka oleh
+              pengunjung & pengurus. Hanya pengurus yang login yang bisa memutar spinner.
             </p>
             {toggleNotice && (
               <p className="mt-2 text-xs font-medium text-amber-700">{toggleNotice}</p>
