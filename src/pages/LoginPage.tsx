@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function LoginPage() {
@@ -29,9 +29,11 @@ export function LoginPage() {
     <div className="flex min-h-[calc(100vh-140px)] items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white">
-            <Flame className="h-6 w-6" />
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="Logo Karang Taruna Ardibangun"
+            className="mx-auto mb-3 h-16 w-16 rounded-full object-cover shadow-sm ring-1 ring-slate-200"
+          />
           <h1 className="text-2xl font-bold text-slate-900">Login Pengurus & Admin</h1>
           <p className="mt-1 text-sm text-slate-600">
             Akses khusus pengurus berwenang Karang Taruna Ardibangun

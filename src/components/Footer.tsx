@@ -1,4 +1,4 @@
-import { Flame, Mail, MapPin } from 'lucide-react';
+import { Mail, MapPin } from 'lucide-react';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 export function Footer() {
@@ -10,9 +10,11 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-3">
           <div>
             <div className="flex items-center gap-2.5 text-white">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600">
-                <Flame className="h-5 w-5" />
-              </div>
+              <img
+                src="/logo.jpg"
+                alt="Logo Karang Taruna Ardibangun"
+                className="h-10 w-10 rounded-full bg-white object-cover"
+              />
               <span className="text-base font-bold">Karang Taruna Ardibangun</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-400">
