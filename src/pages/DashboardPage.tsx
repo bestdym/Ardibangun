@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Calendar, Dices, MessageSquare, Newspaper, Users, Wallet } from 'lucide-react';
+import { Calendar, Dices, Menu, MessageSquare, Newspaper, Users, Wallet, X } from 'lucide-react';
 import { ActivitiesTab } from '@/components/dashboard/ActivitiesTab';
 import { ArisanTab } from '@/components/dashboard/ArisanTab';
 import { AspirationsTab } from '@/components/dashboard/AspirationsTab';
@@ -78,6 +78,7 @@ export function DashboardPage() {
   const [arisanError, setArisanError] = useState<string | null>(null);
   const [aspirations, setAspirations] = useState<Aspiration[]>([]);
   const [loading, setLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -146,6 +147,8 @@ export function DashboardPage() {
   ];
 
   const visibleTabs = tabs.filter((t) => !t.staffOnly || isStaff);
+  const currentTab = visibleTabs.find((t) => t.key === activeTab) ?? visibleTabs[0];
+  const CurrentTabIcon = currentTab.icon;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -168,8 +171,56 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="mt-8 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      {/* Mobile Hamburger Menu for Dashboard Tabs */}
+      <div className="mt-6 md:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          aria-expanded={mobileMenuOpen}
+          className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-xs transition hover:bg-slate-50"
+        >
+          <span className="inline-flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <CurrentTabIcon className="h-4 w-4" />
+            </span>
+            <span>{currentTab.label}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            Menu
+          </span>
+        </button>
+
+        {mobileMenuOpen && (
+          <div className="mt-2 space-y-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-md">
+            {visibleTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
+                    active
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Tabs */}
+      <div className="mt-8 hidden flex-wrap gap-2 border-b border-slate-200 pb-3 md:flex">
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.key;
