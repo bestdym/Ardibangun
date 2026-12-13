@@ -4,7 +4,7 @@ import { Flame, LogIn } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, sessionExpiredNotice, clearSessionExpiredNotice } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,6 +14,7 @@ export function LoginPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    clearSessionExpiredNotice();
     setSubmitting(true);
     const res = await signIn(email, password);
     setSubmitting(false);
@@ -36,6 +37,12 @@ export function LoginPage() {
             Akses khusus pengurus berwenang Karang Taruna Ardibangun
           </p>
         </div>
+
+        {sessionExpiredNotice && !error && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {sessionExpiredNotice}
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
