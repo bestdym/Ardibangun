@@ -1,4 +1,13 @@
-import type { Activity, Aspiration, Finance, Member, Post, Profile } from '@/types/database';
+import type {
+  Activity,
+  ArisanDraw,
+  ArisanParticipant,
+  Aspiration,
+  Finance,
+  Member,
+  Post,
+  Profile,
+} from '@/types/database';
 
 const now = Date.now();
 const day = 86_400_000;
@@ -287,3 +296,73 @@ export const demoMembers: Member[] = [
     updated_at: new Date(now - 2 * day).toISOString(),
   },
 ];
+
+export const demoArisanParticipants: ArisanParticipant[] = [
+  {
+    id: 'ar-1',
+    full_name: 'Rizky Pratama',
+    phone: '0812-3456-7890',
+    rt_rw: 'RT 01',
+    has_won: false,
+    won_round: null,
+    won_at: null,
+    is_active: true,
+    created_by: 'demo-1',
+    created_at: new Date(now - 20 * day).toISOString(),
+    updated_at: new Date(now - 20 * day).toISOString(),
+  },
+  {
+    id: 'ar-2',
+    full_name: 'Siti Nurhaliza',
+    phone: '0813-2233-4455',
+    rt_rw: 'RT 02',
+    has_won: false,
+    won_round: null,
+    won_at: null,
+    is_active: true,
+    created_by: 'demo-1',
+    created_at: new Date(now - 20 * day).toISOString(),
+    updated_at: new Date(now - 20 * day).toISOString(),
+  },
+  {
+    id: 'ar-3',
+    full_name: 'Bagus Saputra',
+    phone: '0857-9988-7766',
+    rt_rw: 'RT 04',
+    has_won: false,
+    won_round: null,
+    won_at: null,
+    is_active: true,
+    created_by: 'demo-1',
+    created_at: new Date(now - 20 * day).toISOString(),
+    updated_at: new Date(now - 20 * day).toISOString(),
+  },
+  {
+    id: 'ar-4',
+    full_name: 'Dewi Anggraini',
+    phone: '0821-4455-6677',
+    rt_rw: 'RT 03',
+    has_won: false,
+    won_round: null,
+    won_at: null,
+    is_active: true,
+    created_by: 'demo-1',
+    created_at: new Date(now - 20 * day).toISOString(),
+    updated_at: new Date(now - 20 * day).toISOString(),
+  },
+  {
+    id: 'ar-5',
+    full_name: 'Fajar Ramadhan',
+    phone: '0819-1122-3344',
+    rt_rw: 'RT 05',
+    has_won: false,
+    won_round: null,
+    won_at: null,
+    is_active: true,
+    created_by: 'demo-1',
+    created_at: new Date(now - 20 * day).toISOString(),
+    updated_at: new Date(now - 20 * day).toISOString(),
+  },
+];
+
+export const demoArisanDraws: ArisanDraw[] = [];

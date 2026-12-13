@@ -1,23 +1,33 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { fetchShowPublicFinances, updateShowPublicFinances } from '@/services/dataService';
+import {
+  fetchShowArisanSpinner,
+  fetchShowPublicFinances,
+  updateShowArisanSpinner,
+  updateShowPublicFinances,
+} from '@/services/dataService';
 
 interface SiteSettingsContextValue {
   showPublicFinances: boolean;
+  showArisanSpinner: boolean;
   loadingSettings: boolean;
   togglePublicFinances: (nextValue: boolean) => Promise<{ savedToDb: boolean; warning?: string }>;
+  toggleArisanSpinner: (nextValue: boolean) => Promise<{ savedToDb: boolean; warning?: string }>;
 }
 
 const SiteSettingsContext = createContext<SiteSettingsContextValue | undefined>(undefined);
 
 export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   const [showPublicFinances, setShowPublicFinances] = useState(true);
+  const [showArisanSpinner, setShowArisanSpinner] = useState(false);
   const [loadingSettings, setLoadingSettings] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetchShowPublicFinances()
-      .then((val) => {
-        if (active) setShowPublicFinances(val);
+    Promise.all([fetchShowPublicFinances(), fetchShowArisanSpinner()])
+      .then(([finVal, arisanVal]) => {
+        if (!active) return;
+        setShowPublicFinances(finVal);
+        setShowArisanSpinner(arisanVal);
       })
       .finally(() => {
         if (active) setLoadingSettings(false);
@@ -32,9 +42,20 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     return updateShowPublicFinances(nextValue);
   }, []);
 
+  const toggleArisanSpinner = useCallback(async (nextValue: boolean) => {
+    setShowArisanSpinner(nextValue);
+    return updateShowArisanSpinner(nextValue);
+  }, []);
+
   return (
     <SiteSettingsContext.Provider
-      value={{ showPublicFinances, loadingSettings, togglePublicFinances }}
+      value={{
+        showPublicFinances,
+        showArisanSpinner,
+        loadingSettings,
+        togglePublicFinances,
+        toggleArisanSpinner,
+      }}
     >
       {children}
     </SiteSettingsContext.Provider>

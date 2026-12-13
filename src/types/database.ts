@@ -56,6 +56,32 @@ export type Member = {
   updated_at: string;
 };
 
+export type ArisanParticipant = {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  rt_rw: string | null;
+  has_won: boolean;
+  won_round: string | null;
+  won_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ArisanDraw = {
+  id: string;
+  round_label: string;
+  winner_participant_id: string | null;
+  winner_name: string;
+  winner_rt_rw: string | null;
+  amount: number;
+  draw_date: string;
+  drawn_by: string | null;
+  created_at: string;
+};
+
 export type Profile = {
   id: string;
   full_name: string;
@@ -201,6 +227,18 @@ export type Database = {
         Row: Member;
         Insert: Omit<Member, 'id' | 'created_at' | 'updated_at'> & { id?: string };
         Update: Partial<Omit<Member, 'id' | 'created_at' | 'updated_at'>>;
+        Relationships: [];
+      };
+      arisan_participants: {
+        Row: ArisanParticipant;
+        Insert: Omit<ArisanParticipant, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+        Update: Partial<Omit<ArisanParticipant, 'id' | 'created_at' | 'updated_at'>>;
+        Relationships: [];
+      };
+      arisan_draws: {
+        Row: ArisanDraw;
+        Insert: Omit<ArisanDraw, 'id' | 'created_at'> & { id?: string };
+        Update: Partial<Omit<ArisanDraw, 'id' | 'created_at'>>;
         Relationships: [];
       };
     };

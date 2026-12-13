@@ -1,6 +1,8 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import {
   demoActivities,
+  demoArisanDraws,
+  demoArisanParticipants,
   demoAspirations,
   demoFinances,
   demoMembers,
@@ -10,6 +12,8 @@ import {
 import type {
   Activity,
   ActivityParticipant,
+  ArisanDraw,
+  ArisanParticipant,
   Aspiration,
   AspirationStatus,
   Finance,
@@ -282,64 +286,214 @@ export async function updateAspirationStatus(
 }
 
 // ============================================================================
-// Site Settings (Transparansi Kas Public Toggle)
+// Site Settings (Transparansi Kas & Arisan Spinner Public Toggle)
 // ============================================================================
 const PUBLIC_FINANCES_KEY = 'show_public_finances';
-const LOCAL_FINANCES_STORAGE_KEY = 'kt_ardibangun_show_public_finances';
+const ARISAN_SPINNER_KEY = 'show_arisan_spinner';
 
-function readLocalFinanceVisibility(): boolean {
+function readLocalBoolSetting(key: string, defaultValue: boolean): boolean {
   try {
-    const raw = window.localStorage.getItem(LOCAL_FINANCES_STORAGE_KEY);
-    return raw === null ? true : raw === 'true';
+    const raw = window.localStorage.getItem(`kt_ardibangun_${key}`);
+    return raw === null ? defaultValue : raw === 'true';
   } catch {
-    return true;
+    return defaultValue;
   }
 }
 
-function writeLocalFinanceVisibility(value: boolean): void {
+function writeLocalBoolSetting(key: string, value: boolean): void {
   try {
-    window.localStorage.setItem(LOCAL_FINANCES_STORAGE_KEY, String(value));
+    window.localStorage.setItem(`kt_ardibangun_${key}`, String(value));
   } catch {
     // ignore storage errors
   }
 }
 
-export async function fetchShowPublicFinances(): Promise<boolean> {
+async function fetchBoolSiteSetting(key: string, defaultValue: boolean): Promise<boolean> {
   if (!isSupabaseConfigured) {
-    return readLocalFinanceVisibility();
+    return readLocalBoolSetting(key, defaultValue);
   }
   const { data, error } = await supabase
     .from('site_settings')
     .select('bool_value')
-    .eq('key', PUBLIC_FINANCES_KEY)
+    .eq('key', key)
     .maybeSingle();
 
   if (error || !data) {
-    return readLocalFinanceVisibility();
+    return readLocalBoolSetting(key, defaultValue);
   }
-  writeLocalFinanceVisibility(data.bool_value);
+  writeLocalBoolSetting(key, data.bool_value);
   return data.bool_value;
 }
 
-export async function updateShowPublicFinances(
+async function updateBoolSiteSetting(
+  key: string,
   value: boolean,
 ): Promise<{ savedToDb: boolean; warning?: string }> {
-  writeLocalFinanceVisibility(value);
+  writeLocalBoolSetting(key, value);
   if (!isSupabaseConfigured) {
     return { savedToDb: false };
   }
 
   const { error } = await supabase
     .from('site_settings')
-    .upsert({ key: PUBLIC_FINANCES_KEY, bool_value: value }, { onConflict: 'key' });
+    .upsert({ key, bool_value: value }, { onConflict: 'key' });
 
   if (error) {
     return {
       savedToDb: false,
-      warning: `Tersimpan di browser ini saja karena tabel site_settings belum dibuat (${error.message}).`,
+      warning: `Tersimpan di browser ini saja karena tabel site_settings belum siap (${error.message}).`,
     };
   }
   return { savedToDb: true };
+}
+
+export async function fetchShowPublicFinances(): Promise<boolean> {
+  return fetchBoolSiteSetting(PUBLIC_FINANCES_KEY, true);
+}
+
+export async function updateShowPublicFinances(
+  value: boolean,
+): Promise<{ savedToDb: boolean; warning?: string }> {
+  return updateBoolSiteSetting(PUBLIC_FINANCES_KEY, value);
+}
+
+export async function fetchShowArisanSpinner(): Promise<boolean> {
+  return fetchBoolSiteSetting(ARISAN_SPINNER_KEY, false);
+}
+
+export async function updateShowArisanSpinner(
+  value: boolean,
+): Promise<{ savedToDb: boolean; warning?: string }> {
+  return updateBoolSiteSetting(ARISAN_SPINNER_KEY, value);
+}
+
+// ============================================================================
+// Arisan & Spinner Undian
+// ============================================================================
+export async function fetchArisanParticipants(): Promise<ArisanParticipant[]> {
+  if (!isSupabaseConfigured) return demoArisanParticipants;
+  const { data, error } = await supabase
+    .from('arisan_participants')
+    .select('*')
+    .order('has_won', { ascending: true })
+    .order('full_name', { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function createArisanParticipant(
+  payload: Omit<ArisanParticipant, 'id' | 'created_at' | 'updated_at'>,
+): Promise<ArisanParticipant> {
+  const { data, error } = await supabase
+    .from('arisan_participants')
+    .insert(payload)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function importMembersToArisan(
+  membersList: Member[],
+  existingParticipants: ArisanParticipant[],
+  userId: string,
+): Promise<number> {
+  const existingNames = new Set(
+    existingParticipants.map((p) => p.full_name.trim().toLowerCase()),
+  );
+  const toInsert = membersList
+    .filter((m) => m.is_active && !existingNames.has(m.full_name.trim().toLowerCase()))
+    .map((m) => ({
+      full_name: m.full_name,
+      phone: m.phone,
+      rt_rw: m.rt_rw,
+      has_won: false,
+      won_round: null,
+      won_at: null,
+      is_active: true,
+      created_by: userId || null,
+    }));
+
+  if (toInsert.length === 0) return 0;
+  const { error } = await supabase.from('arisan_participants').insert(toInsert);
+  if (error) throw error;
+  return toInsert.length;
+}
+
+export async function updateArisanParticipant(
+  id: string,
+  payload: Partial<Omit<ArisanParticipant, 'id' | 'created_at' | 'updated_at'>>,
+): Promise<ArisanParticipant> {
+  const { data, error } = await supabase
+    .from('arisan_participants')
+    .update(payload)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteArisanParticipant(id: string): Promise<void> {
+  const { error } = await supabase.from('arisan_participants').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function resetArisanRound(): Promise<void> {
+  const { error } = await supabase
+    .from('arisan_participants')
+    .update({ has_won: false, won_round: null, won_at: null })
+    .eq('has_won', true);
+  if (error) throw error;
+}
+
+export async function fetchArisanDraws(): Promise<ArisanDraw[]> {
+  if (!isSupabaseConfigured) return demoArisanDraws;
+  const { data, error } = await supabase
+    .from('arisan_draws')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function recordArisanWinner(params: {
+  participant: ArisanParticipant;
+  roundLabel: string;
+  amount: number;
+  drawnBy: string;
+}): Promise<ArisanDraw> {
+  const nowIso = new Date().toISOString();
+  const { error: updateErr } = await supabase
+    .from('arisan_participants')
+    .update({
+      has_won: true,
+      won_round: params.roundLabel,
+      won_at: nowIso,
+    })
+    .eq('id', params.participant.id);
+  if (updateErr) throw updateErr;
+
+  const { data, error: drawErr } = await supabase
+    .from('arisan_draws')
+    .insert({
+      round_label: params.roundLabel,
+      winner_participant_id: params.participant.id,
+      winner_name: params.participant.full_name,
+      winner_rt_rw: params.participant.rt_rw,
+      amount: Math.max(0, Math.round(params.amount)),
+      draw_date: nowIso.slice(0, 10),
+      drawn_by: params.drawnBy || null,
+    })
+    .select()
+    .single();
+  if (drawErr) throw drawErr;
+  return data;
+}
+
+export async function deleteArisanDraw(id: string): Promise<void> {
+  const { error } = await supabase.from('arisan_draws').delete().eq('id', id);
+  if (error) throw error;
 }
 
 // ============================================================================

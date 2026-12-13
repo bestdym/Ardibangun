@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, MessageSquare, Newspaper, Users, Wallet } from 'lucide-react';
+import { Calendar, Dices, MessageSquare, Newspaper, Users, Wallet } from 'lucide-react';
 import { ActivitiesTab } from '@/components/dashboard/ActivitiesTab';
+import { ArisanTab } from '@/components/dashboard/ArisanTab';
 import { AspirationsTab } from '@/components/dashboard/AspirationsTab';
 import { FinancesTab } from '@/components/dashboard/FinancesTab';
 import { MembersTab } from '@/components/dashboard/MembersTab';
@@ -9,15 +10,26 @@ import { useAuth } from '@/contexts/AuthContext';
 import { formatRupiah } from '@/lib/format';
 import {
   fetchActivities,
+  fetchArisanDraws,
+  fetchArisanParticipants,
   fetchAspirations,
   fetchFinances,
   fetchMembers,
   fetchPosts,
   fetchProfiles,
 } from '@/services/dataService';
-import type { Activity, Aspiration, Finance, Member, Post, Profile } from '@/types/database';
+import type {
+  Activity,
+  ArisanDraw,
+  ArisanParticipant,
+  Aspiration,
+  Finance,
+  Member,
+  Post,
+  Profile,
+} from '@/types/database';
 
-type TabKey = 'activities' | 'finances' | 'posts' | 'members' | 'aspirations';
+type TabKey = 'activities' | 'finances' | 'arisan' | 'posts' | 'members' | 'aspirations';
 
 export function DashboardPage() {
   const { user, profile, isStaff, isAdmin } = useAuth();
@@ -28,6 +40,9 @@ export function DashboardPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [membersError, setMembersError] = useState<string | null>(null);
+  const [arisanParticipants, setArisanParticipants] = useState<ArisanParticipant[]>([]);
+  const [arisanDraws, setArisanDraws] = useState<ArisanDraw[]>([]);
+  const [arisanError, setArisanError] = useState<string | null>(null);
   const [aspirations, setAspirations] = useState<Aspiration[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -54,6 +69,20 @@ export function DashboardPage() {
         setMembersError(err instanceof Error ? err.message : 'Tabel members belum tersedia');
       }
 
+      try {
+        const [arPartData, arDrawData] = await Promise.all([
+          fetchArisanParticipants(),
+          fetchArisanDraws(),
+        ]);
+        setArisanParticipants(arPartData);
+        setArisanDraws(arDrawData);
+        setArisanError(null);
+      } catch (err) {
+        setArisanParticipants([]);
+        setArisanDraws([]);
+        setArisanError(err instanceof Error ? err.message : 'Tabel arisan belum tersedia');
+      }
+
       if (isStaff) {
         const aspData = await fetchAspirations();
         setAspirations(aspData);
@@ -77,6 +106,7 @@ export function DashboardPage() {
   const tabs: { key: TabKey; label: string; icon: typeof Calendar; staffOnly?: boolean }[] = [
     { key: 'activities', label: 'Kegiatan', icon: Calendar },
     { key: 'finances', label: 'Kas & Keuangan', icon: Wallet },
+    { key: 'arisan', label: 'Arisan & Spinner', icon: Dices },
     { key: 'posts', label: 'Berita & Pengumuman', icon: Newspaper },
     { key: 'members', label: 'Anggota & Profil', icon: Users },
     { key: 'aspirations', label: 'Aspirasi Warga', icon: MessageSquare, staffOnly: true },
@@ -145,6 +175,17 @@ export function DashboardPage() {
             {activeTab === 'finances' && (
               <FinancesTab
                 finances={finances}
+                isStaff={isStaff}
+                userId={user?.id ?? ''}
+                onRefresh={loadAll}
+              />
+            )}
+            {activeTab === 'arisan' && (
+              <ArisanTab
+                participants={arisanParticipants}
+                draws={arisanDraws}
+                members={members}
+                arisanError={arisanError}
                 isStaff={isStaff}
                 userId={user?.id ?? ''}
                 onRefresh={loadAll}

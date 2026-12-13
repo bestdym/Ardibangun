@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Calendar,
+  Dices,
   MapPin,
   MessageSquarePlus,
   Newspaper,
@@ -11,6 +12,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { ArisanSpinnerModal } from '@/components/arisan/ArisanSpinnerModal';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import {
   ACTIVITY_CATEGORY_LABELS,
@@ -37,12 +39,17 @@ import type {
 } from '@/types/database';
 
 export function HomePage() {
-  const { showPublicFinances } = useSiteSettings();
+  const { showPublicFinances, showArisanSpinner } = useSiteSettings();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [finances, setFinances] = useState<Finance[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [arisanModalOpen, setArisanModalOpen] = useState(false);
+
+  useEffect(() => {
+    setArisanModalOpen(showArisanSpinner);
+  }, [showArisanSpinner]);
 
   // Aspiration form state
   const [senderName, setSenderName] = useState('');
@@ -158,6 +165,16 @@ export function HomePage() {
               >
                 Kirim Aspirasi Warga
               </a>
+              {showArisanSpinner && (
+                <button
+                  type="button"
+                  onClick={() => setArisanModalOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
+                >
+                  <Dices className="h-4 w-4" />
+                  Buka Spinner Arisan
+                </button>
+              )}
             </div>
           </div>
 
@@ -557,6 +574,13 @@ export function HomePage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Arisan Spinner Popup (tampil saat ON di Dashboard Pengurus) */}
+      {showArisanSpinner && (
+        <ArisanSpinnerModal
+          open={arisanModalOpen}
+          onClose={() => setArisanModalOpen(false)}
+        />
       )}
     </div>
   );
