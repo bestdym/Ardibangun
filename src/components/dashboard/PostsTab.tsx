@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { FilePlus2, Globe, Trash2 } from 'lucide-react';
+import { ImageUploadField } from '@/components/dashboard/ImageUploadField';
 import { formatDate, POST_CATEGORY_LABELS, slugify } from '@/lib/format';
-import { createPost, deletePost, updatePost } from '@/services/dataService';
+import {
+  createPost,
+  deleteMediaByUrl,
+  deletePost,
+  updatePost,
+  uploadMediaImage,
+} from '@/services/dataService';
 import type { Post, PostCategory, PostStatus } from '@/types/database';
 
 interface Props {
@@ -17,6 +24,7 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
   const [status, setStatus] = useState<PostStatus>('published');
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,6 +33,11 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
     setError(null);
     setSaving(true);
     try {
+      let coverUrl: string | null = null;
+      if (coverFile) {
+        coverUrl = await uploadMediaImage(coverFile, 'posts');
+      }
+
       const uniqueSlug = `${slugify(title)}-${Date.now().toString(36)}`;
       await createPost({
         title,
@@ -32,7 +45,7 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
         excerpt: excerpt || null,
         content,
         category,
-        cover_url: null,
+        cover_url: coverUrl,
         status,
         published_at: status === 'published' ? new Date().toISOString() : null,
         author_id: userId,
@@ -40,6 +53,7 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
       setTitle('');
       setExcerpt('');
       setContent('');
+      setCoverFile(null);
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal membuat artikel.');
@@ -57,9 +71,10 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
     await onRefresh();
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete(post: Post) {
     if (!window.confirm('Hapus berita/pengumuman ini?')) return;
-    await deletePost(id);
+    await deletePost(post.id);
+    await deleteMediaByUrl(post.cover_url);
     await onRefresh();
   }
 
@@ -118,6 +133,14 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
             className="mt-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-600"
           />
 
+          <div className="mt-4">
+            <ImageUploadField
+              label="Foto Sampul Berita / Pengumuman"
+              file={coverFile}
+              onChange={setCoverFile}
+            />
+          </div>
+
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <select
               value={status}
@@ -142,34 +165,43 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
         {posts.map((post) => (
           <div
             key={post.id}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5"
+            className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white"
           >
             <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
-                  {POST_CATEGORY_LABELS[post.category] ?? post.category}
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                    post.status === 'published'
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {post.status === 'published' ? 'Tayang' : 'Draft'}
-                </span>
+              {post.cover_url && (
+                <img
+                  src={post.cover_url}
+                  alt={post.title}
+                  className="h-44 w-full object-cover"
+                />
+              )}
+              <div className="p-5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
+                    {POST_CATEGORY_LABELS[post.category] ?? post.category}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                      post.status === 'published'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {post.status === 'published' ? 'Tayang' : 'Draft'}
+                  </span>
+                </div>
+                <h4 className="mt-3 text-base font-bold text-slate-900">{post.title}</h4>
+                <p className="mt-1 text-xs text-slate-500">
+                  {formatDate(post.published_at ?? post.created_at)}
+                </p>
+                <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                  {post.excerpt || post.content}
+                </p>
               </div>
-              <h4 className="mt-3 text-base font-bold text-slate-900">{post.title}</h4>
-              <p className="mt-1 text-xs text-slate-500">
-                {formatDate(post.published_at ?? post.created_at)}
-              </p>
-              <p className="mt-2 line-clamp-2 text-sm text-slate-600">
-                {post.excerpt || post.content}
-              </p>
             </div>
 
             {isStaff && (
-              <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-5 py-3">
                 <button
                   type="button"
                   onClick={() => togglePublish(post)}
@@ -180,7 +212,7 @@ export function PostsTab({ posts, isStaff, userId, onRefresh }: Props) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(post.id)}
+                  onClick={() => handleDelete(post)}
                   className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
                   title="Hapus"
                 >

@@ -1,11 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { CalendarPlus, Trash2 } from 'lucide-react';
+import { ImageUploadField } from '@/components/dashboard/ImageUploadField';
 import {
   ACTIVITY_CATEGORY_LABELS,
   ACTIVITY_STATUS_LABELS,
   formatDateTime,
 } from '@/lib/format';
-import { createActivity, deleteActivity, updateActivity } from '@/services/dataService';
+import {
+  createActivity,
+  deleteActivity,
+  deleteMediaByUrl,
+  updateActivity,
+  uploadMediaImage,
+} from '@/services/dataService';
 import type { Activity, ActivityCategory, ActivityStatus } from '@/types/database';
 
 interface Props {
@@ -21,6 +28,7 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
   const [location, setLocation] = useState('');
   const [startAt, setStartAt] = useState('');
   const [description, setDescription] = useState('');
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +37,11 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
     setError(null);
     setSaving(true);
     try {
+      let bannerUrl: string | null = null;
+      if (bannerFile) {
+        bannerUrl = await uploadMediaImage(bannerFile, 'activities');
+      }
+
       await createActivity({
         title,
         category,
@@ -36,7 +49,7 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
         start_at: new Date(startAt).toISOString(),
         end_at: null,
         max_participants: null,
-        banner_url: null,
+        banner_url: bannerUrl,
         description,
         status: 'terjadwal',
         created_by: userId,
@@ -45,6 +58,7 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
       setLocation('');
       setStartAt('');
       setDescription('');
+      setBannerFile(null);
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menambah kegiatan');
@@ -58,9 +72,10 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
     await onRefresh();
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete(act: Activity) {
     if (!window.confirm('Hapus agenda kegiatan ini?')) return;
-    await deleteActivity(id);
+    await deleteActivity(act.id);
+    await deleteMediaByUrl(act.banner_url);
     await onRefresh();
   }
 
@@ -126,6 +141,14 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
             className="mt-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-600"
           />
 
+          <div className="mt-4">
+            <ImageUploadField
+              label="Foto / Poster Kegiatan"
+              file={bannerFile}
+              onChange={setBannerFile}
+            />
+          </div>
+
           <button
             type="submit"
             disabled={saving}
@@ -151,10 +174,21 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
               {activities.map((act) => (
                 <tr key={act.id} className="hover:bg-slate-50/70">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900">{act.title}</p>
-                    <span className="text-xs text-emerald-700">
-                      {ACTIVITY_CATEGORY_LABELS[act.category] ?? act.category}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {act.banner_url && (
+                        <img
+                          src={act.banner_url}
+                          alt={act.title}
+                          className="h-12 w-16 shrink-0 rounded-lg object-cover ring-1 ring-slate-200"
+                        />
+                      )}
+                      <div>
+                        <p className="font-semibold text-slate-900">{act.title}</p>
+                        <span className="text-xs text-emerald-700">
+                          {ACTIVITY_CATEGORY_LABELS[act.category] ?? act.category}
+                        </span>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600">
                     <p>{formatDateTime(act.start_at)}</p>
@@ -185,7 +219,7 @@ export function ActivitiesTab({ activities, isStaff, userId, onRefresh }: Props)
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
-                        onClick={() => handleDelete(act.id)}
+                        onClick={() => handleDelete(act)}
                         className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
                         title="Hapus"
                       >

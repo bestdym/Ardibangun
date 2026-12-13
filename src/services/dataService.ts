@@ -299,3 +299,58 @@ export async function updateShowPublicFinances(
   }
   return { savedToDb: true };
 }
+
+// ============================================================================
+// Media Upload (Supabase Storage bucket: "media")
+// ============================================================================
+const MEDIA_BUCKET = 'media';
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+export async function uploadMediaImage(
+  file: File,
+  folder: 'activities' | 'posts',
+): Promise<string> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase belum dikonfigurasi. Tidak dapat mengunggah foto pada mode preview.');
+  }
+
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    throw new Error('Format foto harus JPG, PNG, WebP, atau GIF.');
+  }
+
+  if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    throw new Error('Ukuran foto maksimal 5 MB.');
+  }
+
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+  const baseName = file.name
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '-')
+    .slice(0, 40);
+  const filePath = `${folder}/${Date.now()}-${baseName || 'foto'}.${ext}`;
+
+  const { data, error } = await supabase.storage
+    .from(MEDIA_BUCKET)
+    .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+  if (error) {
+    throw new Error(`Gagal mengunggah foto: ${error.message}`);
+  }
+
+  const { data: urlData } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(data.path);
+  return urlData.publicUrl;
+}
+
+export async function deleteMediaByUrl(url: string | null): Promise<void> {
+  if (!url || !isSupabaseConfigured) return;
+  const marker = `/storage/v1/object/public/${MEDIA_BUCKET}/`;
+  const idx = url.indexOf(marker);
+  if (idx === -1) return;
+
+  const objectPath = decodeURIComponent(url.slice(idx + marker.length));
+  if (!objectPath) return;
+
+  await supabase.storage.from(MEDIA_BUCKET).remove([objectPath]).catch(() => {});
+}

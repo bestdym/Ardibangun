@@ -225,30 +225,39 @@ export function HomePage() {
             {upcomingActivities.map((item) => (
                 <article
                   key={item.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
+                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                        {ACTIVITY_CATEGORY_LABELS[item.category] ?? item.category}
-                      </span>
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          item.status === 'selesai'
-                            ? 'bg-slate-100 text-slate-600'
-                            : 'bg-sky-50 text-sky-700'
-                        }`}
-                      >
-                        {ACTIVITY_STATUS_LABELS[item.status] ?? item.status}
-                      </span>
+                    {item.banner_url && (
+                      <img
+                        src={item.banner_url}
+                        alt={item.title}
+                        className="h-44 w-full object-cover"
+                      />
+                    )}
+                    <div className="p-6 pb-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                          {ACTIVITY_CATEGORY_LABELS[item.category] ?? item.category}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                            item.status === 'selesai'
+                              ? 'bg-slate-100 text-slate-600'
+                              : 'bg-sky-50 text-sky-700'
+                          }`}
+                        >
+                          {ACTIVITY_STATUS_LABELS[item.status] ?? item.status}
+                        </span>
+                      </div>
+                      <h3 className="mt-4 text-lg font-bold text-slate-900">{item.title}</h3>
+                      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                        {item.description}
+                      </p>
                     </div>
-                    <h3 className="mt-4 text-lg font-bold text-slate-900">{item.title}</h3>
-                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
-                      {item.description}
-                    </p>
                   </div>
 
-                  <div className="mt-6 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                  <div className="m-6 mt-6 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-emerald-600" />
                       <span>{formatDateTime(item.start_at)}</span>
@@ -367,30 +376,41 @@ export function HomePage() {
           {posts.map((post) => (
             <article
               key={post.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
             >
               <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
-                    {POST_CATEGORY_LABELS[post.category] ?? post.category}
-                  </span>
-                  <span className="text-slate-500">
-                    {formatDate(post.published_at ?? post.created_at)}
-                  </span>
+                {post.cover_url && (
+                  <img
+                    src={post.cover_url}
+                    alt={post.title}
+                    className="h-48 w-full object-cover"
+                  />
+                )}
+                <div className="p-6 pb-0">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
+                      {POST_CATEGORY_LABELS[post.category] ?? post.category}
+                    </span>
+                    <span className="text-slate-500">
+                      {formatDate(post.published_at ?? post.created_at)}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-xl font-bold text-slate-900">{post.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {post.excerpt || post.content.slice(0, 140)}
+                  </p>
                 </div>
-                <h3 className="mt-4 text-xl font-bold text-slate-900">{post.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {post.excerpt || post.content.slice(0, 140)}
-                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedPost(post)}
-                className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
-              >
-                Baca selengkapnya
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <div className="p-6 pt-5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPost(post)}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                >
+                  Baca selengkapnya
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
             </article>
           ))}
         </div>
@@ -525,6 +545,13 @@ export function HomePage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {selectedPost.cover_url && (
+              <img
+                src={selectedPost.cover_url}
+                alt={selectedPost.title}
+                className="mt-5 max-h-80 w-full rounded-xl object-cover ring-1 ring-slate-200"
+              />
+            )}
             <div className="mt-6 whitespace-pre-line text-sm leading-relaxed text-slate-700">
               {selectedPost.content}
             </div>
