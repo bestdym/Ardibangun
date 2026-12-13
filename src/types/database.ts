@@ -41,6 +41,21 @@ export type SiteSetting = {
   updated_at: string;
 };
 
+export type Member = {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  rt_rw: string | null;
+  division: string | null;
+  position: string | null;
+  is_active: boolean;
+  joined_at: string;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Profile = {
   id: string;
   full_name: string;
@@ -180,6 +195,12 @@ export type Database = {
         Row: SiteSetting;
         Insert: Omit<SiteSetting, 'updated_at'> & { updated_at?: string };
         Update: Partial<SiteSetting>;
+        Relationships: [];
+      };
+      members: {
+        Row: Member;
+        Insert: Omit<Member, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+        Update: Partial<Omit<Member, 'id' | 'created_at' | 'updated_at'>>;
         Relationships: [];
       };
     };

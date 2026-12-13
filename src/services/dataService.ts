@@ -3,6 +3,7 @@ import {
   demoActivities,
   demoAspirations,
   demoFinances,
+  demoMembers,
   demoPosts,
   demoProfiles,
 } from '@/data/demoData';
@@ -12,6 +13,7 @@ import type {
   Aspiration,
   AspirationStatus,
   Finance,
+  Member,
   Post,
   Profile,
   UserRole,
@@ -201,6 +203,46 @@ export async function updateMemberRole(
   division: string,
 ): Promise<Profile> {
   return updateProfile(id, { role, position, division });
+}
+
+// ============================================================================
+// Members / Data Anggota Karang Taruna (Non-Login Directory)
+// ============================================================================
+export async function fetchMembers(): Promise<Member[]> {
+  if (!isSupabaseConfigured) return demoMembers;
+  const { data, error } = await supabase
+    .from('members')
+    .select('*')
+    .order('full_name', { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function createMember(
+  payload: Omit<Member, 'id' | 'created_at' | 'updated_at'>,
+): Promise<Member> {
+  const { data, error } = await supabase.from('members').insert(payload).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateMember(
+  id: string,
+  payload: Partial<Omit<Member, 'id' | 'created_at' | 'updated_at'>>,
+): Promise<Member> {
+  const { data, error } = await supabase
+    .from('members')
+    .update(payload)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteMember(id: string): Promise<void> {
+  const { error } = await supabase.from('members').delete().eq('id', id);
+  if (error) throw error;
 }
 
 // ============================================================================

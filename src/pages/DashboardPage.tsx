@@ -11,10 +11,11 @@ import {
   fetchActivities,
   fetchAspirations,
   fetchFinances,
+  fetchMembers,
   fetchPosts,
   fetchProfiles,
 } from '@/services/dataService';
-import type { Activity, Aspiration, Finance, Post, Profile } from '@/types/database';
+import type { Activity, Aspiration, Finance, Member, Post, Profile } from '@/types/database';
 
 type TabKey = 'activities' | 'finances' | 'posts' | 'members' | 'aspirations';
 
@@ -25,6 +26,8 @@ export function DashboardPage() {
   const [finances, setFinances] = useState<Finance[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [membersError, setMembersError] = useState<string | null>(null);
   const [aspirations, setAspirations] = useState<Aspiration[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -41,6 +44,15 @@ export function DashboardPage() {
       setFinances(finData);
       setPosts(postData);
       setProfiles(profData);
+
+      try {
+        const memData = await fetchMembers();
+        setMembers(memData);
+        setMembersError(null);
+      } catch (err) {
+        setMembers([]);
+        setMembersError(err instanceof Error ? err.message : 'Tabel members belum tersedia');
+      }
 
       if (isStaff) {
         const aspData = await fetchAspirations();
@@ -147,7 +159,15 @@ export function DashboardPage() {
               />
             )}
             {activeTab === 'members' && (
-              <MembersTab profiles={profiles} isAdmin={isAdmin} onRefresh={loadAll} />
+              <MembersTab
+                profiles={profiles}
+                members={members}
+                membersError={membersError}
+                isAdmin={isAdmin}
+                isStaff={isStaff}
+                userId={user?.id ?? ''}
+                onRefresh={loadAll}
+              />
             )}
             {activeTab === 'aspirations' && isStaff && (
               <AspirationsTab aspirations={aspirations} onRefresh={loadAll} />

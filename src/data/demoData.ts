@@ -1,4 +1,4 @@
-import type { Activity, Aspiration, Finance, Post, Profile } from '@/types/database';
+import type { Activity, Aspiration, Finance, Member, Post, Profile } from '@/types/database';
 
 const now = Date.now();
 const day = 86_400_000;
@@ -267,6 +267,23 @@ export const demoAspirations: Aspiration[] = [
     status: 'diproses',
     admin_notes: 'Sedang dikoordinasikan dengan Ketua RW dan Divisi Sosial & Lingkungan.',
     created_at: new Date(now - 4 * day).toISOString(),
+    updated_at: new Date(now - 2 * day).toISOString(),
+  },
+];
+
+export const demoMembers: Member[] = [
+  {
+    id: 'mem-1',
+    full_name: 'Fajar Ramadhan',
+    phone: '0819-1122-3344',
+    rt_rw: 'RT 05 / RW 03',
+    division: 'Olahraga & Kepemudaan',
+    position: 'Anggota Aktif',
+    is_active: true,
+    joined_at: '2024-05-12',
+    notes: null,
+    created_by: 'demo-1',
+    created_at: new Date(now - 45 * day).toISOString(),
     updated_at: new Date(now - 2 * day).toISOString(),
   },
 ];
