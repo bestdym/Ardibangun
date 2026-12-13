@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
+  const loadedUserIdRef = useRef<string | null>(null);
 
   const loadProfile = useCallback(
     async (userId: string): Promise<{ data: Profile | null; error: string | null }> => {
@@ -77,13 +79,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
 
       if (error) {
+        loadedUserIdRef.current = null;
         setProfile(null);
         return { data: null, error: error.message };
       }
       if (data) {
+        loadedUserIdRef.current = userId;
         setProfile(data);
         return { data, error: null };
       }
+      loadedUserIdRef.current = null;
       setProfile(null);
       return { data: null, error: null };
     },
@@ -92,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const expireDailySession = useCallback(async (hadPreviousDate: boolean) => {
     clearStoredLoginDate();
+    loadedUserIdRef.current = null;
     if (isSupabaseConfigured) {
       await supabase.auth.signOut();
     }
@@ -140,11 +146,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         setSession(nextSession);
+
+        // Do not flip loading=true on token refresh or tab-focus re-validation for the same user,
+        // otherwise ProtectedRoute unmounts DashboardPage and resets active state.
+        if (loadedUserIdRef.current === nextSession.user.id) {
+          return;
+        }
+
         setLoading(true);
         loadProfile(nextSession.user.id).finally(() => {
           if (mounted) setLoading(false);
         });
       } else {
+        loadedUserIdRef.current = null;
         setSession(null);
         setProfile(null);
         setLoading(false);
@@ -246,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     clearStoredLoginDate();
+    loadedUserIdRef.current = null;
     setSessionExpiredNotice(null);
     if (!isSupabaseConfigured) return;
     await supabase.auth.signOut();

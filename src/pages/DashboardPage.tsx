@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Calendar, Dices, MessageSquare, Newspaper, Users, Wallet } from 'lucide-react';
 import { ActivitiesTab } from '@/components/dashboard/ActivitiesTab';
 import { ArisanTab } from '@/components/dashboard/ArisanTab';
@@ -30,10 +31,42 @@ import type {
 } from '@/types/database';
 
 type TabKey = 'activities' | 'finances' | 'arisan' | 'posts' | 'members' | 'aspirations';
+const VALID_TABS: TabKey[] = [
+  'activities',
+  'finances',
+  'arisan',
+  'posts',
+  'members',
+  'aspirations',
+];
+const LAST_TAB_STORAGE_KEY = 'kt_ardibangun_dashboard_tab';
 
 export function DashboardPage() {
   const { user, profile, isStaff, isAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabKey>('activities');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = useMemo<TabKey>(() => {
+    const fromUrl = searchParams.get('tab') as TabKey | null;
+    if (fromUrl && VALID_TABS.includes(fromUrl)) return fromUrl;
+    try {
+      const fromStorage = window.sessionStorage.getItem(LAST_TAB_STORAGE_KEY) as TabKey | null;
+      if (fromStorage && VALID_TABS.includes(fromStorage)) return fromStorage;
+    } catch {
+      // ignore storage errors
+    }
+    return 'activities';
+  }, [searchParams]);
+
+  const setActiveTab = useCallback(
+    (tab: TabKey) => {
+      try {
+        window.sessionStorage.setItem(LAST_TAB_STORAGE_KEY, tab);
+      } catch {
+        // ignore storage errors
+      }
+      setSearchParams({ tab }, { replace: true });
+    },
+    [setSearchParams],
+  );
   const [activities, setActivities] = useState<Activity[]>([]);
   const [finances, setFinances] = useState<Finance[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
