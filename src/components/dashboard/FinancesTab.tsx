@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, PlusCircle, Trash2 } from 'lucide-react';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import { FINANCE_CATEGORY_LABELS, formatDate, formatRupiah } from '@/lib/format';
 import { createFinance, deleteFinance } from '@/services/dataService';
 import type { Finance, FinanceCategory, FinanceType } from '@/types/database';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function FinancesTab({ finances, isStaff, userId, onRefresh }: Props) {
+  const { showPublicFinances, togglePublicFinances } = useSiteSettings();
   const [title, setTitle] = useState('');
   const [type, setType] = useState<FinanceType>('pemasukan');
   const [category, setCategory] = useState<FinanceCategory>('iuran');
@@ -21,7 +23,26 @@ export function FinancesTab({ finances, isStaff, userId, onRefresh }: Props) {
   );
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
+  const [toggling, setToggling] = useState(false);
+  const [toggleNotice, setToggleNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleTogglePublic() {
+    setToggling(true);
+    setToggleNotice(null);
+    const nextVal = !showPublicFinances;
+    const res = await togglePublicFinances(nextVal);
+    setToggling(false);
+    if (res.warning) {
+      setToggleNotice(res.warning);
+    } else {
+      setToggleNotice(
+        nextVal
+          ? 'Transparansi Kas sekarang DITAMPILKAN di halaman utama.'
+          : 'Transparansi Kas sekarang DISEMBUNYIKAN dari halaman utama.',
+      );
+    }
+  }
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
@@ -63,6 +84,61 @@ export function FinancesTab({ finances, isStaff, userId, onRefresh }: Props) {
 
   return (
     <div className="space-y-6">
+      {isStaff && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div>
+            <div className="flex items-center gap-2">
+              {showPublicFinances ? (
+                <Eye className="h-5 w-5 text-emerald-600" />
+              ) : (
+                <EyeOff className="h-5 w-5 text-slate-400" />
+              )}
+              <h3 className="text-base font-bold text-slate-900">
+                Visibilitas Transparansi Kas di Halaman Utama
+              </h3>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  showPublicFinances
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-slate-200 text-slate-700'
+                }`}
+              >
+                {showPublicFinances ? 'ON — Tampil' : 'OFF — Tidak Tampil'}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Atur apakah ringkasan saldo & riwayat kas ditampilkan untuk pengunjung publik di
+              halaman depan.
+            </p>
+            {toggleNotice && (
+              <p className="mt-2 text-xs font-medium text-amber-700">{toggleNotice}</p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showPublicFinances}
+            disabled={toggling}
+            onClick={handleTogglePublic}
+            className={`inline-flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+              showPublicFinances
+                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                : 'bg-slate-200 text-slate-800 hover:bg-slate-300'
+            }`}
+          >
+            <span
+              className={`inline-flex h-5 w-9 items-center rounded-full p-0.5 transition ${
+                showPublicFinances ? 'bg-emerald-400/50 justify-end' : 'bg-slate-400/60 justify-start'
+              }`}
+            >
+              <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
+            </span>
+            {showPublicFinances ? 'Tampil (Klik untuk Sembunyikan)' : 'Tidak Tampil (Klik untuk Tampilkan)'}
+          </button>
+        </div>
+      )}
+
       {isStaff && (
         <form
           onSubmit={handleCreate}

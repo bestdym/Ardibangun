@@ -238,3 +238,64 @@ export async function updateAspirationStatus(
   if (error) throw error;
   return data;
 }
+
+// ============================================================================
+// Site Settings (Transparansi Kas Public Toggle)
+// ============================================================================
+const PUBLIC_FINANCES_KEY = 'show_public_finances';
+const LOCAL_FINANCES_STORAGE_KEY = 'kt_ardibangun_show_public_finances';
+
+function readLocalFinanceVisibility(): boolean {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_FINANCES_STORAGE_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
+
+function writeLocalFinanceVisibility(value: boolean): void {
+  try {
+    window.localStorage.setItem(LOCAL_FINANCES_STORAGE_KEY, String(value));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function fetchShowPublicFinances(): Promise<boolean> {
+  if (!isSupabaseConfigured) {
+    return readLocalFinanceVisibility();
+  }
+  const { data, error } = await supabase
+    .from('site_settings')
+    .select('bool_value')
+    .eq('key', PUBLIC_FINANCES_KEY)
+    .maybeSingle();
+
+  if (error || !data) {
+    return readLocalFinanceVisibility();
+  }
+  writeLocalFinanceVisibility(data.bool_value);
+  return data.bool_value;
+}
+
+export async function updateShowPublicFinances(
+  value: boolean,
+): Promise<{ savedToDb: boolean; warning?: string }> {
+  writeLocalFinanceVisibility(value);
+  if (!isSupabaseConfigured) {
+    return { savedToDb: false };
+  }
+
+  const { error } = await supabase
+    .from('site_settings')
+    .upsert({ key: PUBLIC_FINANCES_KEY, bool_value: value }, { onConflict: 'key' });
+
+  if (error) {
+    return {
+      savedToDb: false,
+      warning: `Tersimpan di browser ini saja karena tabel site_settings belum dibuat (${error.message}).`,
+    };
+  }
+  return { savedToDb: true };
+}

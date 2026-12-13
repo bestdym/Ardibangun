@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Flame, LayoutDashboard, LogIn, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 export function Navbar() {
   const { user, isStaff, signOut } = useAuth();
+  const { showPublicFinances } = useSiteSettings();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/dashboard');
@@ -13,9 +15,8 @@ export function Navbar() {
   const navLinks = [
     { label: 'Beranda', href: '/#beranda' },
     { label: 'Kegiatan', href: '/#kegiatan' },
-    { label: 'Transparansi Kas', href: '/#kas' },
+    ...(showPublicFinances ? [{ label: 'Transparansi Kas', href: '/#kas' }] : []),
     { label: 'Berita', href: '/#berita' },
-    { label: 'Pengurus', href: '/#pengurus' },
     { label: 'Aspirasi', href: '/#aspirasi' },
   ];
 

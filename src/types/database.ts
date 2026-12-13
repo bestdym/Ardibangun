@@ -35,6 +35,12 @@ export type AspirationCategory =
 
 export type AspirationStatus = 'baru' | 'diproses' | 'selesai';
 
+export type SiteSetting = {
+  key: string;
+  bool_value: boolean;
+  updated_at: string;
+};
+
 export type Profile = {
   id: string;
   full_name: string;
@@ -168,6 +174,12 @@ export type Database = {
           admin_notes?: string | null;
         };
         Update: Partial<Omit<Aspiration, 'id' | 'created_at' | 'updated_at'>>;
+        Relationships: [];
+      };
+      site_settings: {
+        Row: SiteSetting;
+        Insert: Omit<SiteSetting, 'updated_at'> & { updated_at?: string };
+        Update: Partial<SiteSetting>;
         Relationships: [];
       };
     };

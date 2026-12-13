@@ -1,6 +1,9 @@
 import { Flame, Mail, MapPin } from 'lucide-react';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 export function Footer() {
+  const { showPublicFinances } = useSiteSettings();
+
   return (
     <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -28,11 +31,13 @@ export function Footer() {
                   Agenda & Kegiatan
                 </a>
               </li>
-              <li>
-                <a href="/#kas" className="hover:text-emerald-400">
-                  Transparansi Kas
-                </a>
-              </li>
+              {showPublicFinances && (
+                <li>
+                  <a href="/#kas" className="hover:text-emerald-400">
+                    Transparansi Kas
+                  </a>
+                </li>
+              )}
               <li>
                 <a href="/#berita" className="hover:text-emerald-400">
                   Berita & Pengumuman

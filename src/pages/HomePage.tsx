@@ -8,10 +8,10 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
-  Users,
   Wallet,
   X,
 } from 'lucide-react';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import {
   ACTIVITY_CATEGORY_LABELS,
   ACTIVITY_STATUS_LABELS,
@@ -27,7 +27,6 @@ import {
   fetchActivities,
   fetchFinances,
   fetchPosts,
-  fetchProfiles,
   submitAspiration,
 } from '@/services/dataService';
 import type {
@@ -35,14 +34,13 @@ import type {
   AspirationCategory,
   Finance,
   Post,
-  Profile,
 } from '@/types/database';
 
 export function HomePage() {
+  const { showPublicFinances } = useSiteSettings();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [finances, setFinances] = useState<Finance[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
 
@@ -60,17 +58,15 @@ export function HomePage() {
     let active = true;
     async function load() {
       try {
-        const [actData, finData, postData, profData] = await Promise.all([
+        const [actData, finData, postData] = await Promise.all([
           fetchActivities(),
-          fetchFinances(),
+          showPublicFinances ? fetchFinances() : Promise.resolve([]),
           fetchPosts(false),
-          fetchProfiles(),
         ]);
         if (!active) return;
         setActivities(actData);
         setFinances(finData);
         setPosts(postData);
-        setProfiles(profData);
       } finally {
         if (active) setLoading(false);
       }
@@ -79,7 +75,7 @@ export function HomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [showPublicFinances]);
 
   const financeSummary = useMemo(() => {
     const income = finances
@@ -166,16 +162,11 @@ export function HomePage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm ring-1 ring-white/15">
-              <div className="flex items-center justify-between text-emerald-200">
-                <span className="text-xs font-medium uppercase tracking-wider">Anggota Aktif</span>
-                <Users className="h-4 w-4" />
-              </div>
-              <p className="mt-2 text-2xl font-bold">{profiles.length}</p>
-              <p className="mt-1 text-xs text-emerald-100/80">Pengurus & pemuda terdaftar</p>
-            </div>
-
+          <div
+            className={`mt-14 grid gap-4 sm:grid-cols-2 ${
+              showPublicFinances ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
+            }`}
+          >
             <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm ring-1 ring-white/15">
               <div className="flex items-center justify-between text-emerald-200">
                 <span className="text-xs font-medium uppercase tracking-wider">Agenda Kegiatan</span>
@@ -187,14 +178,16 @@ export function HomePage() {
               <p className="mt-1 text-xs text-emerald-100/80">Program kerja terjadwal</p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm ring-1 ring-white/15">
-              <div className="flex items-center justify-between text-emerald-200">
-                <span className="text-xs font-medium uppercase tracking-wider">Saldo Kas</span>
-                <Wallet className="h-4 w-4" />
+            {showPublicFinances && (
+              <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm ring-1 ring-white/15">
+                <div className="flex items-center justify-between text-emerald-200">
+                  <span className="text-xs font-medium uppercase tracking-wider">Saldo Kas</span>
+                  <Wallet className="h-4 w-4" />
+                </div>
+                <p className="mt-2 text-2xl font-bold">{formatRupiah(financeSummary.balance)}</p>
+                <p className="mt-1 text-xs text-emerald-100/80">Transparansi publik real-time</p>
               </div>
-              <p className="mt-2 text-2xl font-bold">{formatRupiah(financeSummary.balance)}</p>
-              <p className="mt-1 text-xs text-emerald-100/80">Transparansi publik real-time</p>
-            </div>
+            )}
 
             <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-sm ring-1 ring-white/15">
               <div className="flex items-center justify-between text-emerald-200">
@@ -272,6 +265,7 @@ export function HomePage() {
       </section>
 
       {/* Transparansi Kas */}
+      {showPublicFinances && (
       <section id="kas" className="border-y border-slate-200 bg-white py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
@@ -356,6 +350,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Berita & Pengumuman */}
       <section id="berita" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -398,42 +393,6 @@ export function HomePage() {
               </button>
             </article>
           ))}
-        </div>
-      </section>
-
-      {/* Pengurus & Anggota */}
-      <section id="pengurus" className="border-t border-slate-200 bg-white py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              Struktur & Kolaborator
-            </span>
-            <h2 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
-              Pengurus & Anggota Aktif
-            </h2>
-          </div>
-
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {profiles.slice(0, 9).map((person) => (
-              <div
-                key={person.id}
-                className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-5"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-base font-bold text-white">
-                  {person.full_name.slice(0, 2).toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="truncate text-base font-bold text-slate-900">{person.full_name}</h3>
-                  <p className="text-xs font-semibold text-emerald-700">
-                    {person.position || 'Anggota'} • {person.division || 'Umum'}
-                  </p>
-                  {person.rt_rw && (
-                    <p className="mt-1 text-xs text-slate-500">{person.rt_rw}</p>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
