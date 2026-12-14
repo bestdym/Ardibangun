@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Pencil, Plus, Save, ShieldCheck, Trash2, UserCheck, Users, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatUsername } from '@/lib/format';
 import {
   createMember,
   deleteMember,
@@ -28,7 +29,7 @@ export function MembersTab({
   userId,
   onRefresh,
 }: Props) {
-  const { profile: myProfile, refreshProfile } = useAuth();
+  const { profile: myProfile, refreshProfile, updatePassword } = useAuth();
 
   // Self profile edit state (hidden until user clicks "Edit Profil")
   const [editingSelf, setEditingSelf] = useState(false);
@@ -38,8 +39,10 @@ export function MembersTab({
   const [selfDivision, setSelfDivision] = useState(myProfile?.division ?? 'Pengurus Inti');
   const [selfPosition, setSelfPosition] = useState(myProfile?.position ?? 'Pengurus');
   const [selfBio, setSelfBio] = useState(myProfile?.bio ?? '');
+  const [selfNewPassword, setSelfNewPassword] = useState('');
   const [savingSelf, setSavingSelf] = useState(false);
   const [selfMessage, setSelfMessage] = useState<string | null>(null);
+  const [selfError, setSelfError] = useState<string | null>(null);
 
   // Member (Data Anggota) add/edit state
   const [memberFormOpen, setMemberFormOpen] = useState(false);
@@ -69,7 +72,9 @@ export function MembersTab({
     setSelfDivision(myProfile.division ?? '');
     setSelfPosition(myProfile.position ?? '');
     setSelfBio(myProfile.bio ?? '');
+    setSelfNewPassword('');
     setSelfMessage(null);
+    setSelfError(null);
     setEditingSelf(true);
   }
 
@@ -78,7 +83,22 @@ export function MembersTab({
     if (!myProfile) return;
     setSavingSelf(true);
     setSelfMessage(null);
+    setSelfError(null);
     try {
+      if (selfNewPassword.trim()) {
+        if (selfNewPassword.trim().length < 6) {
+          setSelfError('Kata sandi baru minimal 6 karakter.');
+          setSavingSelf(false);
+          return;
+        }
+        const pwRes = await updatePassword(selfNewPassword.trim());
+        if (pwRes.error) {
+          setSelfError(`Gagal mengubah kata sandi: ${pwRes.error}`);
+          setSavingSelf(false);
+          return;
+        }
+      }
+
       await updateProfile(myProfile.id, {
         full_name: selfFullName,
         phone: selfPhone || null,
@@ -90,9 +110,14 @@ export function MembersTab({
       await refreshProfile();
       await onRefresh();
       setEditingSelf(false);
-      setSelfMessage('Profil Anda berhasil diperbarui.');
+      setSelfNewPassword('');
+      setSelfMessage(
+        selfNewPassword.trim()
+          ? 'Profil dan kata sandi Anda berhasil diperbarui.'
+          : 'Profil Anda berhasil diperbarui.',
+      );
     } catch (err) {
-      setSelfMessage(err instanceof Error ? err.message : 'Gagal memperbarui profil.');
+      setSelfError(err instanceof Error ? err.message : 'Gagal memperbarui profil.');
     } finally {
       setSavingSelf(false);
     }
@@ -192,7 +217,7 @@ export function MembersTab({
 
   return (
     <div className="space-y-6">
-      {/* 1. Profil Saya (Ringkas + Tombol Edit) */}
+      {/* 1. Profil Saya (Ringkas + Tombol Edit + Ganti Kata Sandi) */}
       {myProfile && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -214,7 +239,12 @@ export function MembersTab({
                   {myProfile.rt_rw ? ` • ${myProfile.rt_rw}` : ''}
                   {myProfile.phone ? ` • ${myProfile.phone}` : ''}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">{myProfile.email}</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Username login:{' '}
+                  <span className="font-semibold text-slate-700">
+                    {formatUsername(myProfile.email)}
+                  </span>
+                </p>
               </div>
             </div>
 
@@ -225,7 +255,7 @@ export function MembersTab({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Edit Profil
+                Edit Profil & Sandi
               </button>
             )}
           </div>
@@ -233,6 +263,11 @@ export function MembersTab({
           {selfMessage && (
             <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
               {selfMessage}
+            </p>
+          )}
+          {selfError && (
+            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+              {selfError}
             </p>
           )}
 
@@ -275,6 +310,13 @@ export function MembersTab({
                   placeholder="RT / RW"
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-600"
                 />
+                <input
+                  type="password"
+                  value={selfNewPassword}
+                  onChange={(e) => setSelfNewPassword(e.target.value)}
+                  placeholder="Kata Sandi Baru (min. 6 karakter, opsional)"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-600"
+                />
               </div>
 
               <textarea
@@ -308,7 +350,123 @@ export function MembersTab({
         </div>
       )}
 
-      {/* 2. Data Anggota Karang Taruna (Tambah, Edit, Hapus) */}
+      {/* 2. Akun Pengurus & Admin (Hak Akses Login Dashboard) */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-5 py-4">
+          <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+            <ShieldCheck className="h-5 w-5 text-emerald-600" />
+            Akun Pengurus & Admin ({profiles.length})
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Untuk menambah akun login baru (misal username <code className="rounded bg-slate-100 px-1">dimas</code>), buat user di{' '}
+            <strong>Supabase → Authentication → Users</strong> dengan email{' '}
+            <code className="rounded bg-slate-100 px-1">dimas@ardibangun.org</code>, lalu atur role-nya di sini.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <tr>
+                <th className="px-4 py-3">Username / Nama</th>
+                <th className="px-4 py-3">Jabatan / Divisi</th>
+                <th className="px-4 py-3">Role Akses</th>
+                {isAdmin && <th className="px-4 py-3 text-right">Aksi</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {profiles.map((p) => {
+                const isEditing = editingProfileId === p.id;
+                return (
+                  <tr key={p.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{p.full_name}</p>
+                      <p className="text-xs text-slate-500">@{formatUsername(p.email)}</p>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-700">
+                      {isEditing ? (
+                        <div className="flex flex-col gap-1.5 sm:flex-row">
+                          <input
+                            type="text"
+                            value={staffPosition}
+                            onChange={(e) => setStaffPosition(e.target.value)}
+                            placeholder="Jabatan"
+                            className="rounded-md border border-slate-300 px-2 py-1 text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={staffDivision}
+                            onChange={(e) => setStaffDivision(e.target.value)}
+                            placeholder="Divisi"
+                            className="rounded-md border border-slate-300 px-2 py-1 text-xs"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <p className="font-medium">{p.position || 'Pengurus'}</p>
+                          <p className="text-slate-500">{p.division || 'Umum'}</p>
+                        </>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {isEditing ? (
+                        <select
+                          value={staffRole}
+                          onChange={(e) => setStaffRole(e.target.value as UserRole)}
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium"
+                        >
+                          <option value="anggota">Nonaktif (Anggota)</option>
+                          <option value="pengurus">Pengurus</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold uppercase text-emerald-700">
+                          <UserCheck className="h-3 w-3" />
+                          {p.role}
+                        </span>
+                      )}
+                    </td>
+                    {isAdmin && (
+                      <td className="px-4 py-3 text-right">
+                        {isEditing ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={savingStaff}
+                              onClick={() => handleSaveProfileAccess(p)}
+                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                            >
+                              Simpan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingProfileId(null)}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openEditProfile(p)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 3. Data Anggota Karang Taruna (Tambah, Edit, Hapus) */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div>
@@ -512,120 +670,6 @@ export function MembersTab({
                   </tr>
                 ))
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* 3. Akun Pengurus & Admin (Hak Akses Login Dashboard) */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <ShieldCheck className="h-5 w-5 text-emerald-600" />
-            Akun Pengurus & Admin ({profiles.length})
-          </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Daftar akun yang memiliki akses login ke Dashboard Pengurus.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
-              <tr>
-                <th className="px-4 py-3">Akun</th>
-                <th className="px-4 py-3">Jabatan / Divisi</th>
-                <th className="px-4 py-3">Role Akses</th>
-                {isAdmin && <th className="px-4 py-3 text-right">Aksi</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {profiles.map((p) => {
-                const isEditing = editingProfileId === p.id;
-                return (
-                  <tr key={p.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{p.full_name}</p>
-                      <p className="text-xs text-slate-500">{p.email}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-700">
-                      {isEditing ? (
-                        <div className="flex flex-col gap-1.5 sm:flex-row">
-                          <input
-                            type="text"
-                            value={staffPosition}
-                            onChange={(e) => setStaffPosition(e.target.value)}
-                            placeholder="Jabatan"
-                            className="rounded-md border border-slate-300 px-2 py-1 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={staffDivision}
-                            onChange={(e) => setStaffDivision(e.target.value)}
-                            placeholder="Divisi"
-                            className="rounded-md border border-slate-300 px-2 py-1 text-xs"
-                          />
-                        </div>
-                      ) : (
-                        <>
-                          <p className="font-medium">{p.position || 'Pengurus'}</p>
-                          <p className="text-slate-500">{p.division || 'Umum'}</p>
-                        </>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {isEditing ? (
-                        <select
-                          value={staffRole}
-                          onChange={(e) => setStaffRole(e.target.value as UserRole)}
-                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium"
-                        >
-                          <option value="anggota">Nonaktif (Anggota)</option>
-                          <option value="pengurus">Pengurus</option>
-                          <option value="admin">Admin</option>
-                        </select>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold uppercase text-emerald-700">
-                          <UserCheck className="h-3 w-3" />
-                          {p.role}
-                        </span>
-                      )}
-                    </td>
-                    {isAdmin && (
-                      <td className="px-4 py-3 text-right">
-                        {isEditing ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={savingStaff}
-                              onClick={() => handleSaveProfileAccess(p)}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                            >
-                              Simpan
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingProfileId(null)}
-                              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                            >
-                              Batal
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openEditProfile(p)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                          >
-                            <Pencil className="h-3 w-3" />
-                            Edit
-                          </button>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
             </tbody>
           </table>
         </div>

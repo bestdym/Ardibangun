@@ -35,6 +35,20 @@ export function slugify(text: string): string {
     .replace(/-+/g, '-');
 }
 
+export const INTERNAL_AUTH_DOMAIN = 'ardibangun.org';
+
+export function normalizeUsernameToEmail(input: string): string {
+  const cleaned = input.trim().toLowerCase().replace(/\s+/g, '');
+  if (!cleaned) return '';
+  return cleaned.includes('@') ? cleaned : `${cleaned}@${INTERNAL_AUTH_DOMAIN}`;
+}
+
+export function formatUsername(email: string | null | undefined): string {
+  if (!email) return '-';
+  const suffix = `@${INTERNAL_AUTH_DOMAIN}`;
+  return email.toLowerCase().endsWith(suffix) ? email.slice(0, -suffix.length) : email;
+}
+
 export const ACTIVITY_CATEGORY_LABELS: Record<string, string> = {
   sosial: 'Sosial',
   olahraga: 'Olahraga',

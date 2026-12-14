@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export function LoginPage() {
   const { signIn, sessionExpiredNotice, clearSessionExpiredNotice } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -16,7 +16,7 @@ export function LoginPage() {
     setError(null);
     clearSessionExpiredNotice();
     setSubmitting(true);
-    const res = await signIn(email, password);
+    const res = await signIn(username, password);
     setSubmitting(false);
     if (res.error) {
       setError(res.error);
@@ -54,13 +54,15 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">Username</label>
             <input
-              type="email"
+              type="text"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="pengurus@ardibangun.org"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Contoh: admin atau dimas"
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>

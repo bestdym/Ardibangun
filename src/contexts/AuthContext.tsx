@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { normalizeUsernameToEmail } from '@/lib/format';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { Profile } from '@/types/database';
 
@@ -55,7 +56,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   sessionExpiredNotice: string | null;
   clearSessionExpiredNotice: () => void;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (usernameOrEmail: string, password: string) => Promise<{ error: string | null }>;
+  updatePassword: (newPassword: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -199,7 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session, expireDailySession]);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (usernameOrEmail: string, password: string) => {
       if (!isSupabaseConfigured) {
         return {
           error:
@@ -207,10 +209,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
+      const trimmed = usernameOrEmail.trim();
+      if (!trimmed || /\s/.test(trimmed)) {
+        return { error: 'Username tidak boleh kosong atau mengandung spasi.' };
+      }
+
+      const loginEmail = normalizeUsernameToEmail(trimmed);
       setSessionExpiredNotice(null);
       setStoredLoginDate(getLocalDateKey());
 
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: loginEmail,
+        password,
+      });
       if (error) {
         clearStoredLoginDate();
         return { error: error.message };
@@ -267,6 +278,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
+  const updatePassword = useCallback(async (newPassword: string) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase belum dikonfigurasi.' };
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    return { error: error ? error.message : null };
+  }, []);
+
   const refreshProfile = useCallback(async () => {
     if (session?.user) {
       await loadProfile(session.user.id);
@@ -288,6 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       signIn,
+      updatePassword,
       signOut,
       refreshProfile,
     }),
@@ -298,6 +318,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionExpiredNotice,
       clearSessionExpiredNotice,
       signIn,
+      updatePassword,
       signOut,
       refreshProfile,
     ],
