@@ -4,6 +4,7 @@ import type {
   ArisanParticipant,
   Aspiration,
   Finance,
+  HeroSlide,
   Member,
   Post,
   Profile,
@@ -366,3 +367,5 @@ export const demoArisanParticipants: ArisanParticipant[] = [
 ];
 
 export const demoArisanDraws: ArisanDraw[] = [];
+
+export const demoHeroSlides: HeroSlide[] = [];

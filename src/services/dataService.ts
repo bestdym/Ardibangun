@@ -5,6 +5,7 @@ import {
   demoArisanParticipants,
   demoAspirations,
   demoFinances,
+  demoHeroSlides,
   demoMembers,
   demoPosts,
   demoProfiles,
@@ -17,6 +18,7 @@ import type {
   Aspiration,
   AspirationStatus,
   Finance,
+  HeroSlide,
   Member,
   Post,
   Profile,
@@ -505,7 +507,7 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif
 
 export async function uploadMediaImage(
   file: File,
-  folder: 'activities' | 'posts',
+  folder: 'activities' | 'posts' | 'hero',
 ): Promise<string> {
   if (!isSupabaseConfigured) {
     throw new Error('Supabase belum dikonfigurasi. Tidak dapat mengunggah foto pada mode preview.');
@@ -549,4 +551,49 @@ export async function deleteMediaByUrl(url: string | null): Promise<void> {
   if (!objectPath) return;
 
   await supabase.storage.from(MEDIA_BUCKET).remove([objectPath]).catch(() => {});
+}
+
+// ============================================================================
+// Hero Slides / Galeri Carousel Beranda
+// ============================================================================
+export async function fetchHeroSlides(onlyActive = true): Promise<HeroSlide[]> {
+  if (!isSupabaseConfigured) return demoHeroSlides;
+  let query = supabase
+    .from('hero_slides')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: false });
+  if (onlyActive) {
+    query = query.eq('is_active', true);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function createHeroSlide(
+  payload: Omit<HeroSlide, 'id' | 'created_at'>,
+): Promise<HeroSlide> {
+  const { data, error } = await supabase.from('hero_slides').insert(payload).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateHeroSlide(
+  id: string,
+  payload: Partial<Omit<HeroSlide, 'id' | 'created_at'>>,
+): Promise<HeroSlide> {
+  const { data, error } = await supabase
+    .from('hero_slides')
+    .update(payload)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteHeroSlide(id: string): Promise<void> {
+  const { error } = await supabase.from('hero_slides').delete().eq('id', id);
+  if (error) throw error;
 }

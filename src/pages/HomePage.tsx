@@ -12,6 +12,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { HeroCarousel, type CarouselSlideItem } from '@/components/HeroCarousel';
 import { ArisanSpinnerModal } from '@/components/arisan/ArisanSpinnerModal';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import {
@@ -28,6 +29,7 @@ import { isSupabaseConfigured } from '@/lib/supabase';
 import {
   fetchActivities,
   fetchFinances,
+  fetchHeroSlides,
   fetchPosts,
   submitAspiration,
 } from '@/services/dataService';
@@ -35,6 +37,7 @@ import type {
   Activity,
   AspirationCategory,
   Finance,
+  HeroSlide,
   Post,
 } from '@/types/database';
 
@@ -43,6 +46,7 @@ export function HomePage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [finances, setFinances] = useState<Finance[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [arisanModalOpen, setArisanModalOpen] = useState(false);
@@ -61,15 +65,17 @@ export function HomePage() {
     let active = true;
     async function load() {
       try {
-        const [actData, finData, postData] = await Promise.all([
+        const [actData, finData, postData, slidesData] = await Promise.all([
           fetchActivities(),
           showPublicFinances ? fetchFinances() : Promise.resolve([]),
           fetchPosts(false),
+          fetchHeroSlides(true).catch(() => []),
         ]);
         if (!active) return;
         setActivities(actData);
         setFinances(finData);
         setPosts(postData);
+        setHeroSlides(slidesData);
       } finally {
         if (active) setLoading(false);
       }
@@ -94,6 +100,16 @@ export function HomePage() {
     () => activities.filter((a) => a.status !== 'dibatalkan').slice(0, 6),
     [activities],
   );
+
+  const carouselSlides = useMemo<CarouselSlideItem[]>(() => {
+    if (heroSlides.length > 0) {
+      return heroSlides.map((s) => ({ id: s.id, title: s.title, image_url: s.image_url }));
+    }
+    return activities
+      .filter((a): a is Activity & { banner_url: string } => Boolean(a.banner_url))
+      .slice(0, 6)
+      .map((a) => ({ id: a.id, title: a.title, image_url: a.banner_url }));
+  }, [heroSlides, activities]);
 
   async function handleAspirationSubmit(e: FormEvent) {
     e.preventDefault();
@@ -133,44 +149,50 @@ export function HomePage() {
         id="beranda"
         className="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white"
       >
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-200 ring-1 ring-emerald-400/30">
-              <Sparkles className="h-3.5 w-3.5" />
-              Portal Resmi Pemuda Ardibangun
-            </span>
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl">
-              Karang Taruna Ardibangun
-            </h1>
-            <p className="mt-4 text-lg leading-relaxed text-emerald-100/90">
-              Ekosistem digital kolaborasi pemuda Ardibangun untuk menggerakkan kegiatan sosial,
-              olahraga, ekonomi kreatif, transparansi kas organisasi, dan aspirasi warga secara
-              terbuka.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href="#kegiatan"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-emerald-900 shadow-sm transition hover:bg-emerald-50"
-              >
-                Lihat Agenda Kegiatan
-                <ArrowRight className="h-4 w-4" />
-              </a>
-              <a
-                href="#aspirasi"
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-800/40 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700/50"
-              >
-                Kirim Aspirasi Warga
-              </a>
-              {showArisanSpinner && (
-                <button
-                  type="button"
-                  onClick={() => setArisanModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-200 ring-1 ring-emerald-400/30">
+                <Sparkles className="h-3.5 w-3.5" />
+                Portal Resmi Pemuda Ardibangun
+              </span>
+              <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl">
+                Karang Taruna Ardibangun
+              </h1>
+              <p className="mt-4 text-lg leading-relaxed text-emerald-100/90">
+                Ekosistem digital kolaborasi pemuda Ardibangun untuk menggerakkan kegiatan sosial,
+                olahraga, ekonomi kreatif, transparansi kas organisasi, dan aspirasi warga secara
+                terbuka.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a
+                  href="#kegiatan"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-emerald-900 shadow-sm transition hover:bg-emerald-50"
                 >
-                  <Dices className="h-4 w-4" />
-                  Buka Spinner Arisan
-                </button>
-              )}
+                  Lihat Agenda Kegiatan
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+                <a
+                  href="#aspirasi"
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-800/40 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700/50"
+                >
+                  Kirim Aspirasi Warga
+                </a>
+                {showArisanSpinner && (
+                  <button
+                    type="button"
+                    onClick={() => setArisanModalOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
+                  >
+                    <Dices className="h-4 w-4" />
+                    Buka Spinner Arisan
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <HeroCarousel slides={carouselSlides} />
             </div>
           </div>
 

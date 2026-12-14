@@ -82,6 +82,16 @@ export type ArisanDraw = {
   created_at: string;
 };
 
+export type HeroSlide = {
+  id: string;
+  title: string | null;
+  image_url: string;
+  sort_order: number;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type Profile = {
   id: string;
   full_name: string;
@@ -239,6 +249,12 @@ export type Database = {
         Row: ArisanDraw;
         Insert: Omit<ArisanDraw, 'id' | 'created_at'> & { id?: string };
         Update: Partial<Omit<ArisanDraw, 'id' | 'created_at'>>;
+        Relationships: [];
+      };
+      hero_slides: {
+        Row: HeroSlide;
+        Insert: Omit<HeroSlide, 'id' | 'created_at'> & { id?: string };
+        Update: Partial<Omit<HeroSlide, 'id' | 'created_at'>>;
         Relationships: [];
       };
     };

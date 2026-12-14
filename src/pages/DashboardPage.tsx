@@ -4,6 +4,7 @@ import { ActivitiesTab } from '@/components/dashboard/ActivitiesTab';
 import { ArisanTab } from '@/components/dashboard/ArisanTab';
 import { AspirationsTab } from '@/components/dashboard/AspirationsTab';
 import { FinancesTab } from '@/components/dashboard/FinancesTab';
+import { HeroSlidesTab } from '@/components/dashboard/HeroSlidesTab';
 import { MembersTab } from '@/components/dashboard/MembersTab';
 import { PostsTab } from '@/components/dashboard/PostsTab';
 import {
@@ -19,6 +20,7 @@ import {
   fetchArisanParticipants,
   fetchAspirations,
   fetchFinances,
+  fetchHeroSlides,
   fetchMembers,
   fetchPosts,
   fetchProfiles,
@@ -29,6 +31,7 @@ import type {
   ArisanParticipant,
   Aspiration,
   Finance,
+  HeroSlide,
   Member,
   Post,
   Profile,
@@ -64,6 +67,8 @@ export function DashboardPage() {
   const [arisanParticipants, setArisanParticipants] = useState<ArisanParticipant[]>([]);
   const [arisanDraws, setArisanDraws] = useState<ArisanDraw[]>([]);
   const [arisanError, setArisanError] = useState<string | null>(null);
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
+  const [heroError, setHeroError] = useState<string | null>(null);
   const [aspirations, setAspirations] = useState<Aspiration[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -102,6 +107,15 @@ export function DashboardPage() {
         setArisanParticipants([]);
         setArisanDraws([]);
         setArisanError(err instanceof Error ? err.message : 'Tabel arisan belum tersedia');
+      }
+
+      try {
+        const heroData = await fetchHeroSlides(false);
+        setHeroSlides(heroData);
+        setHeroError(null);
+      } catch (err) {
+        setHeroSlides([]);
+        setHeroError(err instanceof Error ? err.message : 'Tabel hero_slides belum tersedia');
       }
 
       if (isStaff) {
@@ -173,6 +187,15 @@ export function DashboardPage() {
             {activeTab === 'activities' && (
               <ActivitiesTab
                 activities={activities}
+                isStaff={isStaff}
+                userId={user?.id ?? ''}
+                onRefresh={loadAll}
+              />
+            )}
+            {activeTab === 'hero' && (
+              <HeroSlidesTab
+                slides={heroSlides}
+                heroError={heroError}
                 isStaff={isStaff}
                 userId={user?.id ?? ''}
                 onRefresh={loadAll}

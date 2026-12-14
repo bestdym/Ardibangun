@@ -1,7 +1,8 @@
-import { Calendar, Dices, MessageSquare, Newspaper, Users, Wallet } from 'lucide-react';
+import { Calendar, Dices, Images, MessageSquare, Newspaper, Users, Wallet } from 'lucide-react';
 
 export type DashboardTabKey =
   | 'activities'
+  | 'hero'
   | 'finances'
   | 'arisan'
   | 'posts'
@@ -17,6 +18,7 @@ export interface DashboardTabItem {
 
 export const DASHBOARD_TABS: DashboardTabItem[] = [
   { key: 'activities', label: 'Kegiatan', icon: Calendar },
+  { key: 'hero', label: 'Galeri Hero', icon: Images },
   { key: 'finances', label: 'Kas & Keuangan', icon: Wallet },
   { key: 'arisan', label: 'Arisan & Spinner', icon: Dices },
   { key: 'posts', label: 'Berita & Pengumuman', icon: Newspaper },
